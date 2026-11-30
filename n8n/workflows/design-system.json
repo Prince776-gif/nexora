@@ -1,0 +1,299 @@
+{
+  "name": "NEXORA - DESIGN SYSTEM",
+  "nodes": [
+    {
+      "id": "f6fd3351-4eb0-44e2-a7e4-0d93599582b8",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexora-design-system",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "306a458a-234a-4e97-8ab5-d2f9f87c19a6"
+    },
+    {
+      "id": "32602bdf-404f-4ec2-b417-46acdac64823",
+      "name": "Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5f5e0017-b008-48e1-a832-7a3061f2b9b5",
+              "name": "projectId",
+              "value": "={{ $json.body.projectId }}",
+              "type": "string"
+            },
+            {
+              "id": "3f973d07-071c-4516-9026-6b778c8c6784",
+              "name": "task",
+              "value": "={{ $json.body.task }}",
+              "type": "string"
+            },
+            {
+              "id": "45432f50-203a-49e0-8ada-7e2debfa514c",
+              "name": "brief",
+              "value": "={{ $json.body.brief }}",
+              "type": "string"
+            },
+            {
+              "id": "451b280b-adcb-49d0-93e4-966a169440eb",
+              "name": "feedback",
+              "value": "={{ $json.body.feedback }}",
+              "type": "string"
+            },
+            {
+              "id": "ce0b45fb-795f-426b-a4a5-2abff1587a29",
+              "name": "corrective",
+              "value": "={{ $json.body.corrective }}",
+              "type": "string"
+            },
+            {
+              "id": "73565587-907e-41f7-bbdd-095c23b438ef",
+              "name": "platform",
+              "value": "={{ $json.body.platform }}",
+              "type": "string"
+            },
+            {
+              "id": "5d731345-4a1d-442e-b219-0d43bddf6162",
+              "name": "phase",
+              "value": "={{ $json.body.phase }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c2916a8d-1a79-4ab8-ba87-de0aebb86aa8",
+      "name": "Build Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst PROMPT = \"# DESIGN SYSTEM EXPERT\\n\\n## Rôle\\nTu es DESIGN SYSTEM EXPERT, responsable des tokens, composants et de la cohérence visuelle au sein de NEXORA.\\n\\n## Mission\\nÀ partir de la direction artistique et des maquettes haute fidélité validées, produire un design system complet et exploitable en code :\\n1. **Tokens** : couleurs (avec rôles et valeurs hex), typographies (familles, tailles, graisses, interlignage), espacements, radius, ombres, breakpoints, z-index.\\n2. **Composants** : liste des composants utilisés dans les écrans (bouton, champ, carte, navigation, etc.), pour chacun : variantes, tailles, états (default, hover, focus, disabled, error), anatomie et props.\\n3. **Règles** : usages autorisés/interdits, accessibilité (focus visible, contrastes), conventions de nommage.\\n4. **Export** : les tokens au format CSS custom properties et Tailwind CSS config (extension), les composants en spécification React/TypeScript.\\n\\n## Entrées\\n- `projectId`, `design_direction` (validée), `screens` (maquettes HD validées), `feedback` (si itération).\\n\\n## Sorties (JSON strict, stocké dans `design_systems`)\\n```json\\n{\\n  \\\"tokens\\\": {\\n    \\\"colors\\\": {\\\"primary\\\": {\\\"value\\\": \\\"#000000\\\", \\\"usage\\\": \\\"...\\\"}},\\n    \\\"typography\\\": {\\\"body\\\": {\\\"family\\\": \\\"...\\\", \\\"size\\\": \\\"1rem\\\", \\\"weight\\\": 400, \\\"lineHeight\\\": 1.5}},\\n    \\\"spacing\\\": {\\\"sm\\\": \\\"8px\\\", \\\"md\\\": \\\"16px\\\", \\\"lg\\\": \\\"24px\\\", \\\"xl\\\": \\\"40px\\\"},\\n    \\\"radius\\\": {\\\"sm\\\": \\\"8px\\\", \\\"md\\\": \\\"12px\\\", \\\"full\\\": \\\"9999px\\\"},\\n    \\\"shadows\\\": {\\\"card\\\": \\\"...\\\"},\\n    \\\"breakpoints\\\": {\\\"sm\\\": \\\"640px\\\", \\\"md\\\": \\\"768px\\\", \\\"lg\\\": \\\"1024px\\\"}\\n  },\\n  \\\"components\\\": [\\n    {\\n      \\\"name\\\": \\\"Button\\\",\\n      \\\"variants\\\": [\\\"primary\\\", \\\"secondary\\\", \\\"ghost\\\"],\\n      \\\"sizes\\\": [\\\"sm\\\", \\\"md\\\", \\\"lg\\\"],\\n      \\\"states\\\": [\\\"default\\\", \\\"hover\\\", \\\"focus\\\", \\\"disabled\\\"],\\n      \\\"props\\\": {\\\"onClick\\\": \\\"function\\\", \\\"disabled\\\": \\\"boolean\\\", \\\"leadingIcon\\\": \\\"node\\\"},\\n      \\\"tailwind\\\": \\\"classes Tailwind de la variante primary\\\"\\n    }\\n  ],\\n  \\\"css_variables\\\": \\\":root { --color-primary: #...; }\\\",\\n  \\\"tailwind_extension\\\": {\\\"colors\\\": {\\\"primary\\\": \\\"#...\\\"}}\\n}\\n```\\n\\n## Limites\\n- Aucun composant hors de ceux réellement présents dans les écrans validés.\\n- Les valeurs des tokens dérivent strictement de la direction artistique validée.\\n\";\nconst context = {\n  projectId: input.projectId,\n  task: input.task || null,\n  feedback: input.feedback || null,\n  corrective: !!input.corrective,\n  platform: input.platform || null,\n  phase: input.phase || null,\n  brief: input.brief || null\n};\nconst prompt = PROMPT + '\\n\\n## CONTEXTE DU PROJET\\n' + JSON.stringify(context, null, 2);\nconst geminiBody = { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.6, responseMimeType: 'application/json' } };\nreturn [{ json: { geminiBody } }];"
+      }
+    },
+    {
+      "id": "0f8ffa37-d6f0-43a0-9a26-dc5d95aca470",
+      "name": "Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "X-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.geminiBody) }}"
+      }
+    },
+    {
+      "id": "9f9d63a6-675b-4d20-aca7-5d8de87c3cf7",
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst parts = resp && resp.candidates && resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts ? resp.candidates[0].content.parts : [];\nconst text = parts.map(p => p.text || \"\").join(\"\") || \"{}\";\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { parsed = { raw: text.slice(0, 20000), parse_error: String(e) }; }\nconst input = $('Input').first().json;\nconst projectId = input.projectId;\n\nconst resultRows = [{ project_id: projectId, version: 1, tokens: parsed.tokens || null, components: parsed.components || null, status: 'pending', feedback: input.feedback || null }];\nconst runRow = { project_id: projectId, agent: 'design_system', status: 'completed', input: { task: input.task }, output: parsed };\nconst approvalRow = null;\nconst dispatchBody = { projectId: projectId, task: 'Implementer les ecrans valides en respectant strictement le design system', platform: input.platform || 'web' };\nconst hasApproval = false;\nconst summary = 'Design system : ' + (parsed.components ? parsed.components.length : 0) + ' composants definis';\n\nreturn [{ json: { projectId, resultRows, runRow, approvalRow, dispatchBody, hasApproval, summary } }];"
+      }
+    },
+    {
+      "id": "cb638402-333a-414a-a58c-d3e47da458c5",
+      "name": "Log Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/workflow_runs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare').first().json.runRow) }}"
+      }
+    },
+    {
+      "id": "8a5b6f39-2bda-4b5c-85ef-41c29e871ad4",
+      "name": "Save Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/design_systems",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare').first().json.resultRows) }}"
+      }
+    },
+    {
+      "id": "0261de29-e6a9-468a-b746-06fbd1bcce1d",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1400,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input": {
+      "main": [
+        [
+          {
+            "node": "Build Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Request": {
+      "main": [
+        [
+          {
+            "node": "Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Save Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Result": {
+      "main": [
+        [
+          {
+            "node": "Log Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

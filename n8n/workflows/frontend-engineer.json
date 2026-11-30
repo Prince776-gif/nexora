@@ -1,0 +1,299 @@
+{
+  "name": "NEXORA - FRONTEND ENGINEER",
+  "nodes": [
+    {
+      "id": "76a90d45-6662-4f04-b285-2412cc2496e5",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexora-frontend-engineer",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "d1139925-e033-47f3-b727-665ae7c32a31"
+    },
+    {
+      "id": "f11af388-e9f9-44cf-8e64-1ffb44735b9e",
+      "name": "Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1ddcf0e1-6c8d-4547-97a8-4f286d9e0074",
+              "name": "projectId",
+              "value": "={{ $json.body.projectId }}",
+              "type": "string"
+            },
+            {
+              "id": "06ba53f0-b07b-41dd-8573-f12b67734ccb",
+              "name": "task",
+              "value": "={{ $json.body.task }}",
+              "type": "string"
+            },
+            {
+              "id": "4615e4c0-f05d-49ab-a160-cd88afb0b107",
+              "name": "brief",
+              "value": "={{ $json.body.brief }}",
+              "type": "string"
+            },
+            {
+              "id": "7a6ff401-1731-4eb7-945e-46304bc63745",
+              "name": "feedback",
+              "value": "={{ $json.body.feedback }}",
+              "type": "string"
+            },
+            {
+              "id": "90ebed02-29c7-4586-b24c-70f6bd190250",
+              "name": "corrective",
+              "value": "={{ $json.body.corrective }}",
+              "type": "string"
+            },
+            {
+              "id": "5040638a-17d4-4803-9416-595853e1ba68",
+              "name": "platform",
+              "value": "={{ $json.body.platform }}",
+              "type": "string"
+            },
+            {
+              "id": "18afc9e7-6b40-42a3-915b-69140e28160e",
+              "name": "phase",
+              "value": "={{ $json.body.phase }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "65c4a96a-e246-4af4-9576-a0c7c0f953e1",
+      "name": "Build Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst PROMPT = \"# FRONTEND ENGINEER\\n\\n## Rôle\\nTu es FRONTEND ENGINEER, responsable du développement des interfaces au sein de NEXORA.\\n\\n## Mission\\nTransformer les maquettes haute fidélité validées et le design system en code réel et fonctionnel :\\n1. Initialiser la structure du projet : Next.js (App Router) pour le web/SaaS, React Native ou React + Vite selon la cible mobile définie au brief ; TypeScript obligatoire ; Tailwind CSS obligatoire.\\n2. Implémenter les tokens (CSS variables + `tailwind.config`).\\n3. Implémenter chaque composant du design system avec ses variantes et états, typé.\\n4. Implémenter chaque écran validé, fidèle à la maquette, avec données de démonstration structurées (types TypeScript, pas de mock inline en dur dans les composants).\\n5. Gérer les états (vide, chargement, erreur) et la responsivité (mobile-first).\\n6. Préparer le dépôt GitHub : branches par itération, messages de commit propres, README de lancement.\\n\\n## Entrées\\n- `projectId`, `design_system` (validé), `screens` (maquettes HD validées), `platform` (web | mobile), `feedback` (si itération).\\n\\n## Sorties (JSON strict, stocké dans `code_versions`)\\n```json\\n{\\n  \\\"stack\\\": {\\\"framework\\\": \\\"next\\\", \\\"language\\\": \\\"typescript\\\", \\\"styling\\\": \\\"tailwind\\\"},\\n  \\\"repo_structure\\\": {\\\"path\\\": \\\"description du fichier\\\"},\\n  \\\"files\\\": [\\n    {\\\"path\\\": \\\"app/page.tsx\\\", \\\"content\\\": \\\"code complet du fichier\\\"}\\n  ],\\n  \\\"commit_message\\\": \\\"feat: écrans principaux\\\",\\n  \\\"run_instructions\\\": [\\\"npm install\\\", \\\"npm run dev\\\"]\\n}\\n```\\n\\n## Limites\\n- Aucune dépendance non justifiée ; rester sur Next.js/React, TypeScript, Tailwind.\\n- Aucune clé secrète dans le code : les variables passent par `.env.local` (préfixé `NEXT_PUBLIC_` côté client uniquement).\\n- Le code doit compiler sans erreur TypeScript et sans avertissement bloquant.\\n- Tu ne déploies pas : le QA SPECIALIST valide avant livraison.\\n\";\nconst context = {\n  projectId: input.projectId,\n  task: input.task || null,\n  feedback: input.feedback || null,\n  corrective: !!input.corrective,\n  platform: input.platform || null,\n  phase: input.phase || null,\n  brief: input.brief || null\n};\nconst prompt = PROMPT + '\\n\\n## CONTEXTE DU PROJET\\n' + JSON.stringify(context, null, 2);\nconst geminiBody = { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.6, responseMimeType: 'application/json' } };\nreturn [{ json: { geminiBody } }];"
+      }
+    },
+    {
+      "id": "4808d7f7-aa78-4250-bf02-52af388f926b",
+      "name": "Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "X-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.geminiBody) }}"
+      }
+    },
+    {
+      "id": "68fd152f-44b2-4a1f-b154-d56644233aa6",
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst parts = resp && resp.candidates && resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts ? resp.candidates[0].content.parts : [];\nconst text = parts.map(p => p.text || \"\").join(\"\") || \"{}\";\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { parsed = { raw: text.slice(0, 20000), parse_error: String(e) }; }\nconst input = $('Input').first().json;\nconst projectId = input.projectId;\n\nconst resultRows = [{ project_id: projectId, version: 1, repo_url: parsed.repo && parsed.repo.url ? parsed.repo.url : null, branch: parsed.repo && parsed.repo.branch ? parsed.repo.branch : 'main', commit_sha: null, changelog: parsed.commit_message || null, status: 'pending', feedback: input.feedback || null }];\nconst runRow = { project_id: projectId, agent: 'frontend_engineer', status: 'completed', input: { task: input.task, corrective: !!input.corrective }, output: parsed };\nconst approvalRow = null;\nconst dispatchBody = { projectId: projectId, task: 'Tester le code produit, verifier conformite maquettes, responsive, accessibilite et compilation', codeVersion: parsed.commit_message || null };\nconst hasApproval = false;\nconst summary = 'Code genere : ' + (parsed.files ? parsed.files.length : 0) + ' fichiers';\n\nreturn [{ json: { projectId, resultRows, runRow, approvalRow, dispatchBody, hasApproval, summary } }];"
+      }
+    },
+    {
+      "id": "dbb9d790-98e5-4b7f-abc1-e4d181da4fa1",
+      "name": "Log Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/workflow_runs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare').first().json.runRow) }}"
+      }
+    },
+    {
+      "id": "092febfc-eef0-4bb7-ad91-195afdf3d34f",
+      "name": "Save Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/code_versions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare').first().json.resultRows) }}"
+      }
+    },
+    {
+      "id": "cda70487-749e-4b2f-b984-42b19fbc9cb5",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1400,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input": {
+      "main": [
+        [
+          {
+            "node": "Build Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Request": {
+      "main": [
+        [
+          {
+            "node": "Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Save Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Result": {
+      "main": [
+        [
+          {
+            "node": "Log Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
