@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-nexora-bg text-nexora-text antialiased;
+}
+
+.card {
+  @apply rounded-xl border border-nexora-border bg-nexora-surface p-5;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center rounded-lg bg-nexora-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40;
+}
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center rounded-lg border border-nexora-border px-4 py-2 text-sm font-medium text-nexora-text transition hover:border-nexora-primary disabled:opacity-40;
+}
+
+.input {
+  @apply w-full rounded-lg border border-nexora-border bg-nexora-bg px-3 py-2 text-sm text-nexora-text placeholder:text-nexora-muted focus:border-nexora-primary focus:outline-none;
+}
+
+.label {
+  @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-nexora-muted;
+}

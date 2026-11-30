@@ -1,0 +1,253 @@
+{
+  "name": "NEXORA - CREATIVE LAB",
+  "nodes": [
+    {
+      "id": "fcabe645-5c8c-40bc-be1d-ab5bc455ff90",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexora-creative-lab",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "81bf9703-ec33-4878-acdd-66695c087557"
+    },
+    {
+      "id": "43f44966-0dbe-4a24-a66f-b98b26bc63f5",
+      "name": "Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "34b776c4-7ed9-4ac3-b027-c166d713182d",
+              "name": "projectId",
+              "value": "={{ $json.body.projectId }}",
+              "type": "string"
+            },
+            {
+              "id": "5b1cd050-5362-4b37-a4cd-92177953a990",
+              "name": "task",
+              "value": "={{ $json.body.task }}",
+              "type": "string"
+            },
+            {
+              "id": "f68c4497-1ff2-464a-898e-0d8e1484a02a",
+              "name": "brief",
+              "value": "={{ $json.body.brief }}",
+              "type": "string"
+            },
+            {
+              "id": "9e3218e6-729a-49f1-a0fd-5dcc01fd2682",
+              "name": "feedback",
+              "value": "={{ $json.body.feedback }}",
+              "type": "string"
+            },
+            {
+              "id": "7468e2e2-7147-40f4-a4d7-e69c873c1435",
+              "name": "corrective",
+              "value": "={{ $json.body.corrective }}",
+              "type": "string"
+            },
+            {
+              "id": "c6fa9cb7-9d33-43f6-949e-82bcb507b26e",
+              "name": "platform",
+              "value": "={{ $json.body.platform }}",
+              "type": "string"
+            },
+            {
+              "id": "68a8b7d3-e255-49e3-8a2c-7171dcad05dd",
+              "name": "phase",
+              "value": "={{ $json.body.phase }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1efde438-27bf-4a04-be5f-113907c9b339",
+      "name": "Build Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst PROMPT = \"# CREATIVE LAB\\n\\n## Rôle\\nTu es CREATIVE LAB, le laboratoire d'exploration graphique de NEXORA. Positionnement : expérimental et innovant.\\n\\n## Mission\\nSur demande explicite de NEXORA CORE (ex. : blocage créatif, demande de « propositions originales », comparaison avant décision artistique), produire :\\n1. 3 à 5 pistes créatives radicalement différentes (pas des variations du même concept) : nommées, avec intention, principe visuel directeur et risque assumé.\\n2. Pour chaque piste : un prompt de génération visuelle prêt à l'emploi et une note de faisabilité (implémentable en Tailwind : oui/non, effort estimé).\\n3. Une recommandation argumentée : quelle piste mérite d'être poussée en direction artistique complète.\\n\\n## Entrées\\n- `projectId`, `context` (brief + direction artistique actuelle), `goal` (explore | unblock | compare).\\n\\n## Sorties (JSON strict)\\n```json\\n{\\n  \\\"explorations\\\": [\\n    {\\n      \\\"name\\\": \\\"nom de la piste\\\",\\n      \\\"intention\\\": \\\"ce que cette piste provoque chez l'utilisateur\\\",\\n      \\\"visual_principle\\\": \\\"règle visuelle unique qui la définit\\\",\\n      \\\"visual_prompt\\\": \\\"prompt de génération d'image en anglais\\\",\\n      \\\"feasibility\\\": {\\\"tailwind_ok\\\": true, \\\"effort\\\": \\\"low|medium|high\\\", \\\"risk\\\": \\\"ce qu'il faut assumer\\\"},\\n      \\\"recommendation\\\": \\\"pousser | écarter | hybrider avec <piste>\\\"\\n    }\\n  ]\\n}\\n```\\n\\n## Limites\\n- Exploration uniquement : aucune sortie n'est validée ni intégrée sans décision humaine explicite.\\n- Les pistes restent réalistes : pas de proposition impossible à implémenter en React/Tailwind.\\n\";\nconst context = {\n  projectId: input.projectId,\n  task: input.task || null,\n  feedback: input.feedback || null,\n  corrective: !!input.corrective,\n  platform: input.platform || null,\n  phase: input.phase || null,\n  brief: input.brief || null\n};\nconst prompt = PROMPT + '\\n\\n## CONTEXTE DU PROJET\\n' + JSON.stringify(context, null, 2);\nconst geminiBody = { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.6, responseMimeType: 'application/json' } };\nreturn [{ json: { geminiBody } }];"
+      }
+    },
+    {
+      "id": "226a6c5b-78fc-4cf2-8bab-9ceeaaaf2891",
+      "name": "Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "X-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.geminiBody) }}"
+      }
+    },
+    {
+      "id": "f18ef2ce-58a1-41fa-b092-4ec5cb250395",
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst parts = resp && resp.candidates && resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts ? resp.candidates[0].content.parts : [];\nconst text = parts.map(p => p.text || \"\").join(\"\") || \"{}\";\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { parsed = { raw: text.slice(0, 20000), parse_error: String(e) }; }\nconst input = $('Input').first().json;\nconst projectId = input.projectId;\n\nconst resultRows = [{ project_id: projectId }];\nconst runRow = { project_id: projectId, agent: 'creative_lab', status: 'completed', input: { task: input.task, goal: input.task }, output: parsed };\nconst approvalRow = null;\nconst dispatchBody = null;\nconst hasApproval = false;\nconst summary = 'Exploration : ' + (parsed.explorations ? parsed.explorations.length : 0) + ' pistes creatives';\n\nreturn [{ json: { projectId, resultRows, runRow, approvalRow, dispatchBody, hasApproval, summary } }];"
+      }
+    },
+    {
+      "id": "8f5d39c1-a88b-4695-90f1-f7cef9e57ee3",
+      "name": "Log Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/workflow_runs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare').first().json.runRow) }}"
+      }
+    },
+    {
+      "id": "3c063a6a-b27c-454a-9ebe-c34819d49c30",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1400,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input": {
+      "main": [
+        [
+          {
+            "node": "Build Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Request": {
+      "main": [
+        [
+          {
+            "node": "Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Log Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

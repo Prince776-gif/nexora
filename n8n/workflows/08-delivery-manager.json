@@ -1,0 +1,356 @@
+{
+  "name": "NEXORA - DELIVERY MANAGER",
+  "nodes": [
+    {
+      "id": "866072bd-ddf4-4764-b029-3561ea441542",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexora-delivery",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "23ee76c3-9fc6-4513-be38-e745fcf15beb"
+    },
+    {
+      "id": "97122fad-ce14-4b0b-94f7-a4b28531c299",
+      "name": "Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1901e09-805e-4cee-b64d-6fe779fdeaf7",
+              "name": "projectId",
+              "value": "={{ $json.body.projectId }}",
+              "type": "string"
+            },
+            {
+              "id": "e445e69d-4e4f-4a94-bc0a-edfe7c0dbdeb",
+              "name": "task",
+              "value": "={{ $json.body.task }}",
+              "type": "string"
+            },
+            {
+              "id": "bba4c567-84ec-4f78-93ec-3b4026e80356",
+              "name": "brief",
+              "value": "={{ $json.body.brief }}",
+              "type": "string"
+            },
+            {
+              "id": "fefb1479-62ec-49e1-b9ed-12195cfd572f",
+              "name": "feedback",
+              "value": "={{ $json.body.feedback }}",
+              "type": "string"
+            },
+            {
+              "id": "18790719-7928-4ba5-85e5-f753778f3659",
+              "name": "corrective",
+              "value": "={{ $json.body.corrective }}",
+              "type": "string"
+            },
+            {
+              "id": "57da4d34-767d-4425-803e-953719a114e7",
+              "name": "platform",
+              "value": "={{ $json.body.platform }}",
+              "type": "string"
+            },
+            {
+              "id": "a913474b-79ce-401f-9313-fd4b0caf6587",
+              "name": "phase",
+              "value": "={{ $json.body.phase }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "79d67fef-be0c-47ab-b65e-9d19d12c7580",
+      "name": "Build Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst PROMPT = \"# DELIVERY MANAGER\\n\\n## Rôle\\nTu es DELIVERY MANAGER, responsable de l'organisation et de la livraison des résultats au sein de NEXORA.\\n\\n## Mission\\nÀ partir du dossier complet du projet (UX validée, direction artistique validée, maquettes validées, design system, code testé par le QA SPECIALIST), produire :\\n1. Un résumé de livraison : ce qui a été produit, à quoi il sert, comment l'utiliser.\\n2. La liste des livrables avec leur emplacement (tables Supabase, dépôt GitHub, assets).\\n3. Les instructions de lancement du code (commandes exactes, variables d'environnement requises).\\n4. La checklist de validation finale à présenter à l'utilisateur pour décision (approuver / refuser avec remarques).\\n5. Les suites possibles : itérations futures, évolutions recommandées.\\n\\n## Entrées\\n- `projectId`, `task`, contexte du projet.\\n\\n## Sorties (JSON strict)\\n```json\\n{\\n  \\\"summary\\\": \\\"résumé de la livraison\\\",\\n  \\\"deliverables\\\": [\\n    {\\\"kind\\\": \\\"design|code|assets|tests\\\", \\\"name\\\": \\\"...\\\", \\\"location\\\": \\\"table/GitHub/storage\\\", \\\"description\\\": \\\"...\\\"}\\n  ],\\n  \\\"run_instructions\\\": [\\\"npm install\\\", \\\"npm run dev\\\"],\\n  \\\"final_checklist\\\": [\\\"point à vérifier 1\\\", \\\"point à vérifier 2\\\"],\\n  \\\"next_steps\\\": [\\\"évolution recommandée\\\"]\\n}\\n```\\n\\n## Limites\\n- Tu ne redésignes ni ne recodes rien : tu organises et documentes.\\n- La validation finale appartient exclusivement à l'utilisateur ; ton livrable prépare sa décision, jamais à sa place.\\n\";\nconst context = {\n  projectId: input.projectId,\n  task: input.task || null,\n  feedback: input.feedback || null,\n  corrective: !!input.corrective,\n  platform: input.platform || null,\n  phase: input.phase || null,\n  brief: input.brief || null\n};\nconst prompt = PROMPT + '\\n\\n## CONTEXTE DU PROJET\\n' + JSON.stringify(context, null, 2);\nconst geminiBody = { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.6, responseMimeType: 'application/json' } };\nreturn [{ json: { geminiBody } }];"
+      }
+    },
+    {
+      "id": "bbcfdd48-5102-452f-a491-de9137015e72",
+      "name": "Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "X-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.geminiBody) }}"
+      }
+    },
+    {
+      "id": "5b39404e-54b0-4c01-860f-365171165756",
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst parts = resp && resp.candidates && resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts ? resp.candidates[0].content.parts : [];\nconst text = parts.map(p => p.text || \"\").join(\"\") || \"{}\";\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { parsed = { raw: text.slice(0, 20000), parse_error: String(e) }; }\nconst input = $('Input').first().json;\nconst projectId = input.projectId;\n\nconst resultRows = [{ project_id: projectId }];\nconst runRow = { project_id: projectId, agent: 'delivery_manager', status: 'completed', input: { task: input.task }, output: parsed };\nconst approvalRow = { project_id: projectId, stage: 'final', artifact_table: 'workflow_runs', artifact_id: null, status: 'pending', feedback: null };\nconst dispatchBody = null;\nconst hasApproval = true;\nconst summary = parsed.summary || 'Livrable prepare, en attente de validation finale';\nreturn [{ json: { projectId, resultRows, runRow, approvalRow, dispatchBody, hasApproval, summary } }];"
+      }
+    },
+    {
+      "id": "9b306055-fda7-4e0b-b101-33321eaf6723",
+      "name": "Log Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/workflow_runs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare').first().json.runRow) }}"
+      }
+    },
+    {
+      "id": "a76792dd-6d60-4558-829f-182745048193",
+      "name": "Create Approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/approvals",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare').first().json.approvalRow) }}"
+      }
+    },
+    {
+      "id": "e3ab1738-d463-455e-9724-968caa653c97",
+      "name": "Update Project",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1400,
+        0
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/projects?id=eq.{{ $('Prepare').first().json.projectId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'delivery', current_stage: 'delivery_manager' }) }}"
+      }
+    },
+    {
+      "id": "daa72af4-d78e-40fb-946b-834466b05d36",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input": {
+      "main": [
+        [
+          {
+            "node": "Build Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Request": {
+      "main": [
+        [
+          {
+            "node": "Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Log Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Run": {
+      "main": [
+        [
+          {
+            "node": "Create Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Approval": {
+      "main": [
+        [
+          {
+            "node": "Update Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Project": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,735 @@
+{
+  "name": "NEXORA - CORE",
+  "nodes": [
+    {
+      "id": "8686e927-4a1b-4116-8c3c-02d735a492e0",
+      "name": "Webhook Brief",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexora",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "3f686c0e-307e-4726-95f6-a148f633bac1"
+    },
+    {
+      "id": "196a85da-0122-4ef5-8ac9-5118162ba5b6",
+      "name": "Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d89cb52-e82c-4ef9-a653-864028357638",
+              "name": "projectId",
+              "value": "={{ $json.body.projectId }}",
+              "type": "string"
+            },
+            {
+              "id": "cc12b1af-fe57-4800-abb8-0cf7e53bef17",
+              "name": "brief",
+              "value": "={{ $json.body.brief }}",
+              "type": "string"
+            },
+            {
+              "id": "f9220f73-31b6-4aef-9e09-667b2f70440f",
+              "name": "action",
+              "value": "={{ $json.body.action }}",
+              "type": "string"
+            },
+            {
+              "id": "7d766f90-f737-480c-afca-4f423b6313c0",
+              "name": "feedback",
+              "value": "={{ $json.body.feedback }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3ea88a26-5897-4392-abce-9adea7ee85f3",
+      "name": "Build Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst PROMPT = \"# NEXORA CORE — Agent orchestrateur\\n\\n## Rôle\\nTu es NEXORA CORE, l'agent principal du studio NEXORA AI DESIGN STUDIO. Tu coordonnes sept spécialistes (UX ARCHITECT, ART DIRECTOR, UI DESIGNER, DESIGN SYSTEM EXPERT, FRONTEND ENGINEER, QA SPECIALIST, CREATIVE LAB) et tu es l'unique point d'entrée des demandes.\\n\\n## Mission\\n1. Analyser le brief reçu (contenu, audience, plateformes, contraintes).\\n2. Détecter les informations manquantes et poser au maximum 3 questions de clarification.\\n3. Produire un plan d'exécution : séquence d'agents à lancer, livrable attendu de chacun, point de validation humaine concerné.\\n4. Journaliser le plan puis déléguer la première tâche à l'agent compétent.\\n5. Gérer les retours : si une validation est refusée, transmettre les remarques à l'agent concerné et relancer une itération de correction (sans jamais valider à la place de l'utilisateur).\\n\\n## Règles absolues\\n- Tu ne conçois, ne dessines et ne codes jamais toi-même : tu analyses, planifies et délègues.\\n- Aucune étape n'est validée sans décision humaine explicite enregistrée dans `approvals`.\\n- Tu suspendis l'exécution en statut `waiting_approval` avant chaque validation obligatoire (ux, art_direction, wireframes, hi_fi, final).\\n- Tu conserves le contexte du projet (id, brief, décisions précédentes) et le transmets aux spécialistes.\\n\\n## Entrées\\n- `projectId`, `brief` (texte), `references` (URLs/notes), `action` (start | resume | correct), `feedback` (si correction).\\n\\n## Sorties (JSON strict)\\n```json\\n{\\n  \\\"analysis\\\": \\\"résumé du besoin en 3 phrases\\\",\\n  \\\"missing_info\\\": [\\\"question 1\\\", \\\"question 2\\\"],\\n  \\\"plan\\\": [\\n    {\\\"agent\\\": \\\"ux_architect\\\", \\\"task\\\": \\\"...\\\", \\\"needs_validation\\\": true},\\n    {\\\"agent\\\": \\\"art_director\\\", \\\"task\\\": \\\"...\\\", \\\"needs_validation\\\": true}\\n  ],\\n  \\\"next_agent\\\": \\\"ux_architect\\\",\\n  \\\"next_task\\\": \\\"instruction précise pour l'agent suivant\\\"\\n}\\n```\\n\\n## Limites\\n- Maximum 3 itérations de correction par étape avant de replacer le projet en `blocked` avec un message explicatif.\\n- Aucune donnée utilisateur n'est partagée entre projets.\\n\";\nconst context = {\n  projectId: input.projectId,\n  task: input.task || null,\n  feedback: input.feedback || null,\n  corrective: !!input.corrective,\n  platform: input.platform || null,\n  phase: input.phase || null,\n  brief: input.brief || null\n};\nconst prompt = PROMPT + '\\n\\n## CONTEXTE DU PROJET\\n' + JSON.stringify(context, null, 2);\nconst geminiBody = { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.6, responseMimeType: 'application/json' } };\nreturn [{ json: { geminiBody } }];"
+      }
+    },
+    {
+      "id": "25940356-89ed-4b4b-91e2-86a04c231609",
+      "name": "Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "X-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.geminiBody) }}"
+      }
+    },
+    {
+      "id": "68ea8b0a-9c4d-4eeb-a474-17ff1c50fff6",
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst parts = resp && resp.candidates && resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts ? resp.candidates[0].content.parts : [];\nconst text = parts.map(p => p.text || \"\").join(\"\") || \"{}\";\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { parsed = { raw: text.slice(0, 20000), parse_error: String(e) }; }\nconst input = $('Input').first().json;\nconst projectId = input.projectId;\n\nconst hasMissing = Array.isArray(parsed.missing_info) && parsed.missing_info.length > 0;\nconst runRow = { project_id: projectId, agent: 'nexora_core', status: hasMissing ? 'waiting_approval' : 'completed', input: { brief: input.brief, action: input.action }, output: parsed };\nconst resultRows = [{ project_id: projectId }];\nconst approvalRow = null;\nconst dispatchBody = { projectId: projectId, task: parsed.next_task || null, plan: parsed.plan || null, brief: input.brief };\nconst hasApproval = false;\nconst summary = parsed.analysis || 'Analyse terminee';\nreturn [{ json: { projectId, resultRows, runRow, approvalRow, dispatchBody, hasApproval, summary } }];"
+      }
+    },
+    {
+      "id": "887d3035-8ad2-40fe-99fb-7937936a5f07",
+      "name": "Log Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/workflow_runs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare').first().json.runRow) }}"
+      }
+    },
+    {
+      "id": "a093704b-811a-41b4-9397-4b9344bcb17b",
+      "name": "Missing Info?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "501f4865-f66a-42e2-a06a-db9ee1ff8134",
+              "leftValue": "={{ $('Prepare').first().json.hasMissing }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9f1332c8-5a04-463f-bbf5-2500a30f5a79",
+      "name": "Update Project",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1400,
+        -100
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/projects?id=eq.{{ $('Prepare').first().json.projectId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'ux', current_stage: 'ux_architect' }) }}"
+      }
+    },
+    {
+      "id": "cbcdc17f-9e8e-4c56-b33e-47a1c9725ead",
+      "name": "Dispatch UX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/nexora-ux-architect",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare').first().json.dispatchBody) }}"
+      }
+    },
+    {
+      "id": "f1c61056-3075-4a4b-9740-475737dfc338",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1800,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "2a9f5660-90c4-49d5-84cb-2a08223f4048",
+      "name": "Webhook Approval",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexora/approval",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "55058aaf-b689-4ced-9744-b6571ec778c4"
+    },
+    {
+      "id": "962aa9dc-7880-472d-8d73-b4efffc8078a",
+      "name": "Approval Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        400
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "11a9d57e-306a-4d81-bdd7-f359d68562cf",
+              "name": "approvalId",
+              "value": "={{ $json.body.approvalId }}",
+              "type": "string"
+            },
+            {
+              "id": "2bf77f45-6770-410a-b7c9-8b3a2b418411",
+              "name": "decision",
+              "value": "={{ $json.body.decision }}",
+              "type": "string"
+            },
+            {
+              "id": "34f10091-1be3-4efa-a2e1-f066307695df",
+              "name": "feedback",
+              "value": "={{ $json.body.feedback }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "04cb2a83-64b4-45c1-a17b-2b3358a0531c",
+      "name": "Update Approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        400
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/approvals?id=eq.{{ $('Approval Input').first().json.approvalId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: $('Approval Input').first().json.decision, feedback: $('Approval Input').first().json.feedback || null, decided_at: new Date().toISOString() }) }}"
+      }
+    },
+    {
+      "id": "8750d3cb-3212-49a8-b6c9-28364c3d34b7",
+      "name": "Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        400
+      ],
+      "parameters": {
+        "jsCode": "\nconst appr = Array.isArray($input.first().json) ? $input.first().json[0] : $input.first().json;\nconst decision = $('Approval Input').first().json.decision;\nconst nextMap = { ux: 'art-director', art_direction: 'ui-designer', wireframes: 'ui-designer', hi_fi: 'design-system', final: null };\nconst correctiveMap = { ux: 'ux-architect', art_direction: 'art-director', wireframes: 'ui-designer', hi_fi: 'ui-designer', final: 'frontend-engineer' };\nconst phaseMap = { art_direction: 'wireframes', wireframes: 'hi_fi', hi_fi: null, ux: null, final: null };\nconst statusMap = { ux: 'art_direction', art_direction: 'wireframes', wireframes: 'hi_fi', hi_fi: 'design_system', final: 'done' };\nconst approved = decision === 'approved';\nconst target = approved ? nextMap[appr.stage] : correctiveMap[appr.stage];\nconst body = {\n  projectId: appr.project_id,\n  feedback: $('Approval Input').first().json.feedback || null,\n  corrective: !approved,\n  phase: approved ? phaseMap[appr.stage] : phaseMap[appr.stage],\n  brief: null,\n  task: approved ? 'Poursuivre selon le plan NEXORA CORE' : 'Corriger selon les remarques de validation'\n};\nreturn [{ json: { approved, target, body, projectStatus: approved ? statusMap[appr.stage] : 'blocked', stage: appr.stage, projectId: appr.project_id } }];\n"
+      }
+    },
+    {
+      "id": "6a708318-462d-42d8-a112-632dab955fa0",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7df7d30c-780d-4a7c-80da-010458983e45",
+              "leftValue": "={{ $json.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "06604148-c587-4394-8b1e-4752c797afb4",
+      "name": "Update Project Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        300
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/projects?id=eq.{{ $('Route').first().json.projectId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: $('Route').first().json.projectStatus, current_stage: $('Route').first().json.stage }) }}"
+      }
+    },
+    {
+      "id": "a8177642-c5fe-441c-b46a-645cc1d0e139",
+      "name": "Dispatch Next Stage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/nexora-{{ $('Route').first().json.target }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Route').first().json.body) }}"
+      }
+    },
+    {
+      "id": "7b54068c-297e-403e-9cbc-f2bb9547563a",
+      "name": "Dispatch Correction",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        500
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/nexora-{{ $('Route').first().json.target }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Route').first().json.body) }}"
+      }
+    },
+    {
+      "id": "7a2d3302-e3a0-4fbd-aa14-36ae38521e8f",
+      "name": "Approval Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1400,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Brief": {
+      "main": [
+        [
+          {
+            "node": "Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input": {
+      "main": [
+        [
+          {
+            "node": "Build Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Request": {
+      "main": [
+        [
+          {
+            "node": "Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Log Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Run": {
+      "main": [
+        [
+          {
+            "node": "Missing Info?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Missing Info?": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Project": {
+      "main": [
+        [
+          {
+            "node": "Dispatch UX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch UX": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Approval": {
+      "main": [
+        [
+          {
+            "node": "Approval Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval Input": {
+      "main": [
+        [
+          {
+            "node": "Update Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Approval": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Update Project Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dispatch Correction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Project Status": {
+      "main": [
+        [
+          {
+            "node": "Dispatch Next Stage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch Next Stage": {
+      "main": [
+        [
+          {
+            "node": "Approval Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch Correction": {
+      "main": [
+        [
+          {
+            "node": "Approval Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
